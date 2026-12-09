@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createI18n, RgeebProvider } from "@ahmedashrafgaber2018/ui";
 import * as React from "react";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { PwaInstallBanner } from "@/components/PwaInstallBanner";
 import ar from "@/i18n/locales/ar.json";
 import en from "@/i18n/locales/en.json";
 
@@ -27,7 +28,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   );
 
   React.useEffect(() => {
-    if (typeof window !== "undefined" && "serviceWorker" in navigator && process.env.NODE_ENV === "production") {
+    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
   }, []);
@@ -35,7 +36,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <RgeebProvider i18n={i18n} product="doork" themeStorageKey="doork.theme">
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          {children}
+          <PwaInstallBanner />
+        </AuthProvider>
       </RgeebProvider>
     </QueryClientProvider>
   );

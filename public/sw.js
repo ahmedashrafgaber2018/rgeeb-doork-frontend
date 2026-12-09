@@ -43,8 +43,15 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never cache API calls or public pager push SW
-  if (url.pathname.startsWith("/api/") || url.pathname === "/pager-sw.js") return;
+  // Never cache API calls, public pager push SW, or localhost dev HMR chunks
+  if (
+    url.pathname.startsWith("/api/") ||
+    url.pathname === "/pager-sw.js" ||
+    url.hostname === "localhost" ||
+    url.hostname === "127.0.0.1"
+  ) {
+    return;
+  }
 
   if (request.mode === "navigate") {
     event.respondWith(
