@@ -3,19 +3,19 @@
 import { AuthLayout, LoginForm } from "@ahmedashrafgaber2018/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/contexts/AuthContext";
 import { env } from "@/lib/env";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { login, verify2fa } = useAuth();
 
   return (
     <AuthLayout product="doork">
       <LoginForm
         LinkComponent={Link}
-        onSubmit={async () => ({
-          status: "error",
-          message: `Connect login via main auth backend (${env.authApiUrl || "NEXT_PUBLIC_AUTH_API_URL"}) in Phase D1.`,
-        })}
+        onSubmit={login}
+        onVerify2fa={verify2fa}
         onSuccess={() => router.push("/dashboard")}
         forgotPasswordHref="/forgot-password"
         hubContactUrl={`${env.hubUrl}/contact`}

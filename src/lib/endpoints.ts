@@ -1,0 +1,41 @@
+export const endpoints = {
+  pager: {
+    branches: "/customer/pager/branches",
+    settings: (b: number | string) => `/customer/pager/branches/${b}/settings`,
+    regenerate: (b: number | string) => `/customer/pager/branches/${b}/settings/regenerate-token`,
+    tickets: (b: number | string) => `/customer/pager/branches/${b}/tickets`,
+    ticket: (id: number | string) => `/customer/pager/tickets/${id}`,
+    adopt: (id: number | string) => `/customer/pager/tickets/${id}/adopt`,
+    bulk: (b: number | string) => `/customer/pager/branches/${b}/tickets/bulk-status`,
+    report: (b: number | string) => `/customer/pager/branches/${b}/report`,
+    qr: (b: number | string) => `/customer/pager/branches/${b}/qr.png`,
+    queues: (b: number | string) => `/customer/pager/branches/${b}/queues`,
+    queue: (id: number | string) => `/customer/pager/queues/${id}`,
+    counters: (b: number | string) => `/customer/pager/branches/${b}/counters`,
+    counter: (id: number | string) => `/customer/pager/counters/${id}`,
+    counterAction: (id: number | string, a: "open" | "pause" | "close" | "call-next" | "recall") =>
+      `/customer/pager/counters/${id}/${a}`,
+    ticketAction: (id: number | string, a: "start" | "finish" | "transfer") =>
+      `/customer/pager/tickets/${id}/${a}`,
+    applyTemplate: (b: number | string) => `/customer/pager/branches/${b}/apply-template`,
+  },
+  doork: {
+    account: "/customer/doork/account",
+    plans: "/customer/doork/plans",
+    templates: "/customer/doork/templates",
+    checkout: "/customer/doork/checkout",
+    cancel: "/customer/doork/cancel",
+  },
+  publicPager: {
+    branch: (token: string) => `/p/${encodeURIComponent(token)}`,
+    find: (token: string) => `/p/${encodeURIComponent(token)}/find`,
+    board: (token: string) => `/p/${encodeURIComponent(token)}/board`,
+    ticket: (code: string) => `/t/${encodeURIComponent(code)}`,
+    now: (code: string) => `/t/${encodeURIComponent(code)}/now`,
+    subscribe: (code: string) => `/t/${encodeURIComponent(code)}/subscribe`,
+    pickedUp: (code: string) => `/t/${encodeURIComponent(code)}/picked-up`,
+    join: (token: string) => `/p/${encodeURIComponent(token)}/join`,
+    leave: (code: string) => `/t/${encodeURIComponent(code)}/leave`,
+    rate: (code: string) => `/t/${encodeURIComponent(code)}/rate`,
+  },
+} as const;

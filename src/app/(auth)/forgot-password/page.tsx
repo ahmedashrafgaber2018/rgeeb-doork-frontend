@@ -2,19 +2,14 @@
 
 import { AuthLayout, ForgotPasswordForm } from "@ahmedashrafgaber2018/ui";
 import Link from "next/link";
-import { env } from "@/lib/env";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function ForgotPasswordPage() {
+  const { forgotPassword } = useAuth();
+
   return (
     <AuthLayout product="doork">
-      <ForgotPasswordForm
-        LinkComponent={Link}
-        backHref="/login"
-        onSubmit={async () => ({
-          status: "error",
-          message: `Connect password reset via ${env.authApiUrl || "NEXT_PUBLIC_AUTH_API_URL"} in Phase D1.`,
-        })}
-      />
+      <ForgotPasswordForm LinkComponent={Link} backHref="/login" onSubmit={forgotPassword} />
     </AuthLayout>
   );
 }

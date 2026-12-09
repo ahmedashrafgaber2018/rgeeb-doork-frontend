@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createI18n, RgeebProvider } from "@ahmedashrafgaber2018/ui";
 import * as React from "react";
+import { AuthProvider } from "@/contexts/AuthContext";
 import ar from "@/i18n/locales/ar.json";
 import en from "@/i18n/locales/en.json";
 
@@ -28,7 +29,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <RgeebProvider i18n={i18n} product="doork" themeStorageKey="doork.theme">
-        {children}
+        <AuthProvider>{children}</AuthProvider>
       </RgeebProvider>
     </QueryClientProvider>
   );
