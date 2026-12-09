@@ -3,6 +3,7 @@
  * No React, no DOM access at module level — everything here is unit-tested in
  * `__tests__/views/public/pager/ticketStatus.test.ts`.
  */
+import { initialsOf as sharedInitialsOf } from "@ahmedashrafgaber2018/ui";
 import {
   isClosedStatus,
   type PagerMode,
@@ -313,11 +314,7 @@ export function branchName(b: { name_ar?: string | null; name_en?: string | null
 
 /** 1–2 letter initials for the fallback avatar circle. */
 export function initialsOf(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return "•";
-  const first = parts[0]!.slice(0, 1);
-  const second = parts.length > 1 ? parts[1]!.slice(0, 1) : "";
-  return (first + second).toUpperCase();
+  return sharedInitialsOf(name, "•");
 }
 
 /** "#RRGGBB" guard — anything else falls back to the Doork orange. */

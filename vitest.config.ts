@@ -14,5 +14,10 @@ export default defineConfig({
     globals: true,
     include: ["src/**/*.test.{ts,tsx}"],
     css: false,
+    server: {
+      deps: {
+        inline: ["@ahmedashrafgaber2018/ui", "yet-another-react-lightbox"],
+      },
+    },
   },
 });

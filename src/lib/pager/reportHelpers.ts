@@ -2,6 +2,7 @@
  * Doork (دورك) — pure helpers of the report page (`/dashboard/report`). Formulas from A8.
  * Tested in `__tests__/lib/pager/reportHelpers.test.ts`.
  */
+import { downloadTextFile, downloadUrlFile, escapeCsvCell } from "@ahmedashrafgaber2018/ui";
 import type { PagerChannel, PagerReport, PagerTicket } from "@/types/pager";
 
 export type ReportRange = "today" | "7d" | "30d" | "custom";
@@ -140,8 +141,7 @@ export function channelSeries(
 
 /** CSV cell escaping (RFC 4180) — quotes wrapped when needed. */
 export function csvCell(v: string | number | null | undefined): string {
-  const s = v == null ? "" : String(v);
-  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  return escapeCsvCell(v, { guardFormula: false });
 }
 
 export interface CsvLabels {
@@ -272,30 +272,10 @@ export function downloadText(
   text: string,
   mime = "text/csv;charset=utf-8",
 ): void {
-  if (
-    typeof document === "undefined" ||
-    typeof URL === "undefined" ||
-    typeof URL.createObjectURL !== "function"
-  )
-    return;
-  const blob = new Blob([text], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadTextFile(filename, text, mime);
 }
 
 /** Triggers a browser download of a data URL / blob URL (PNG, PDF). */
 export function downloadUrl(filename: string, url: string): void {
-  if (typeof document === "undefined") return;
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+  downloadUrlFile(filename, url);
 }

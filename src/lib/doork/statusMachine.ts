@@ -2,6 +2,8 @@
  * Doork ticket status machine (§5.2).
  * Draw action buttons from this table; anything else answers `409 pager_invalid_transition`.
  */
+import { isClosedStatus as isClosedPagerStatus } from "@/types/pager";
+
 export type DoorkMode = "pager" | "queue";
 export type TicketStatus = "received" | "preparing" | "ready" | "serving" | "served" | "no_show" | "cancelled";
 
@@ -44,5 +46,5 @@ export function getAllowedTransitions(
 }
 
 export function isClosedStatus(status: TicketStatus): boolean {
-  return status === "served" || status === "no_show" || status === "cancelled";
+  return isClosedPagerStatus(status);
 }
