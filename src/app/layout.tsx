@@ -36,14 +36,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
+      dir="ltr"
       data-product="doork"
       data-scroll-behavior="smooth"
       suppressHydrationWarning
       className={`${inter.variable} ${cairo.variable}`}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: getThemeInitScript({ storageKey: "doork.theme" }) }} />
-        <script dangerouslySetInnerHTML={{ __html: getLanguageInitScript({ storageKey: "doork.language" }) }} />
+        <script dangerouslySetInnerHTML={{ __html: getThemeInitScript({ storageKey: "doork.theme", defaultTheme: "light" }) }} />
+        <script dangerouslySetInnerHTML={{ __html: getLanguageInitScript({ storageKey: "doork.language", fallback: "en" }) }} />
       </head>
       <body>
         <Providers>{children}</Providers>
