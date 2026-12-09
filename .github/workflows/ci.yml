@@ -41,7 +41,7 @@ jobs:
           NEXT_TELEMETRY_DISABLED: 1
         run: |
           pnpm typecheck
-          pnpm lint -- --quiet
+          pnpm lint --quiet
           pnpm i18n:check
           pnpm rtl:check
           pnpm test
