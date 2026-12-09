@@ -28,7 +28,6 @@ const nextConfig = {
       { source: "/api/p/:path*", destination: `${doorkHost}/api/p/:path*` },
       { source: "/api/t/:path*", destination: `${doorkHost}/api/t/:path*` },
       { source: "/api/customer/pager/:path*", destination: `${doorkHost}/api/customer/pager/:path*` },
-      { source: "/api/customer/doork/:path*", destination: `${doorkHost}/api/customer/doork/:path*` },
       { source: "/api/:path*", destination: `${authHost}/api/:path*` },
     ];
   },
