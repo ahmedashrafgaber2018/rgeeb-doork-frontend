@@ -1,7 +1,7 @@
 import { env } from "@/lib/env";
 
-/** Base URL for authenticated Doork console routes (`/api/customer/pager/*`). */
-export const API_BASE_URL = `${env.doorkApiUrl}/api`;
+/** Base URL for authenticated Doork console routes (`/api/customer/pager/*`). Same-origin `/api` in browser avoids CORS. */
+export const API_BASE_URL = typeof window !== "undefined" ? "/api" : `${env.doorkApiUrl}/api`;
 
 const TOKEN_STORAGE_KEY = "doork.auth.token";
 
@@ -63,7 +63,8 @@ interface RequestOpts {
 
 function buildUrl(path: string, params?: RequestOpts["params"]): string {
   const clean = path.startsWith("/api/") ? path.slice(4) : path;
-  const url = new URL(`${API_BASE_URL}${clean.startsWith("/") ? clean : `/${clean}`}`);
+  const base = typeof window !== "undefined" ? `${window.location.origin}/api` : `${env.doorkApiUrl}/api`;
+  const url = new URL(`${base}${clean.startsWith("/") ? clean : `/${clean}`}`);
   const lang = activeLang();
   url.searchParams.set("lang", lang);
   if (params) {
@@ -71,7 +72,7 @@ function buildUrl(path: string, params?: RequestOpts["params"]): string {
       if (v !== undefined && v !== null && v !== "") url.searchParams.set(k, String(v));
     }
   }
-  return url.toString();
+  return typeof window !== "undefined" ? `${url.pathname}${url.search}` : url.toString();
 }
 
 async function request<T = unknown>(method: string, path: string, body?: unknown, opts?: RequestOpts): Promise<T> {

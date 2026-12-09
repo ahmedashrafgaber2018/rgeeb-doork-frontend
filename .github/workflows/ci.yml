@@ -14,21 +14,33 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: rgeeb-doork-frontend
+      - uses: actions/checkout@v4
+        with:
+          repository: ahmedashrafgaber2018/rgeeb-ui-kit
+          path: rgeeb-ui-kit
+          token: ${{ secrets.NPM_TOKEN || secrets.GITHUB_TOKEN }}
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          node-version-file: .nvmrc
+          node-version-file: rgeeb-doork-frontend/.nvmrc
           cache: pnpm
-          registry-url: https://npm.pkg.github.com
-          scope: "@ahmedashrafgaber2018"
-      - run: pnpm install --frozen-lockfile
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN || secrets.GITHUB_TOKEN }}
-      - run: pnpm typecheck
-      - run: pnpm lint
-      - run: pnpm i18n:check
-      - run: pnpm rtl:check
-      - run: pnpm test
-      - run: pnpm build
+          cache-dependency-path: rgeeb-doork-frontend/pnpm-lock.yaml
+      - name: Build local UI kit
+        working-directory: rgeeb-ui-kit
+        run: pnpm install --frozen-lockfile && pnpm build
+      - name: Install Doork dependencies
+        working-directory: rgeeb-doork-frontend
+        run: pnpm install --frozen-lockfile
+      - name: Verify
+        working-directory: rgeeb-doork-frontend
         env:
           NEXT_TELEMETRY_DISABLED: 1
+        run: |
+          pnpm typecheck
+          pnpm lint -- --quiet
+          pnpm i18n:check
+          pnpm rtl:check
+          pnpm test
+          pnpm build

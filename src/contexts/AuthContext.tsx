@@ -52,7 +52,9 @@ function writeStoredUser(user: DoorkUser | null) {
 }
 
 function authUrl(path: string): string {
-  const base = env.authApiUrl || env.doorkApiUrl;
+  // Browser calls same-origin `/api/*` (proxied by next.config.mjs to AUTH_API_URL) to avoid CORS.
+  if (typeof window !== "undefined") return `/api${path}`;
+  const base = env.authApiUrl || "https://front.d2.rgeeb.com";
   return `${base}/api${path}`;
 }
 
@@ -101,10 +103,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     const onVerify = async () => {
       const current = getStoredToken();
-      if (!current || !env.authApiUrl || verifyingRef.current) return;
+      if (!current || verifyingRef.current) return;
       verifyingRef.current = true;
       try {
-        const res = await fetch(authUrl("/customer/me"), {
+        const res = await fetch(authUrl("/customer/profile"), {
           headers: { Authorization: `Bearer ${current}`, Accept: "application/json" },
           cache: "no-store",
         });
@@ -123,10 +125,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [logout]);
 
   const login = React.useCallback(async ({ email, password, remember }: LoginValues): Promise<LoginResult> => {
-    const res = await fetch(authUrl("/customer/login"), {
+    const res = await fetch(authUrl("/login"), {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ email, password, remember }),
+      body: JSON.stringify({ email, password, remember_me: remember }),
     });
     const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     if (!res.ok) {
@@ -140,7 +142,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         sentTo: typeof data.sent_to === "string" ? data.sent_to : undefined,
       };
     }
-    const accessToken = String(data.token ?? data.access_token ?? "");
+    const accessToken = String(data.token ?? data.access_token ?? json.token ?? json.access_token ?? "");
     if (!accessToken) return { status: "error", message: "Missing token from auth server" };
     const nextUser = extractUser(data);
     setStoredToken(accessToken);
@@ -152,10 +154,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const verify2fa = React.useCallback(
     async ({ challenge, code, remember }: { challenge: string; code: string; remember: boolean }): Promise<VerifyResult> => {
-      const res = await fetch(authUrl("/customer/login/2fa"), {
+      const res = await fetch(authUrl("/login/2fa"), {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ challenge_token: challenge, code, remember }),
+        body: JSON.stringify({ challenge_token: challenge, code, remember_me: remember }),
       });
       const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
       if (!res.ok) {
@@ -177,7 +179,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const forgotPassword = React.useCallback(async (email: string) => {
-    const res = await fetch(authUrl("/customer/password/forgot"), {
+    const res = await fetch(authUrl("/password/request-reset"), {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({ email }),
@@ -189,7 +191,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const resetPassword = React.useCallback(
     async (values: { token: string; email?: string; password: string; passwordConfirmation: string }) => {
-      const res = await fetch(authUrl("/customer/password/reset"), {
+      const res = await fetch(authUrl("/password/reset"), {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
