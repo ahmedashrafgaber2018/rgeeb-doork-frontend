@@ -7,34 +7,13 @@ import { toast } from "sonner";
 import {
   ArrowRightLeft,
   Bell,
-  Camera,
   CheckCircle2,
   FastForward,
   Lock,
-  Pause,
-  Play,
-  PowerOff,
   RotateCcw,
-  Star,
   UserX,
 } from "lucide-react";
-import { Button } from "@ahmedashrafgaber2018/ui";
-import { Badge } from "@ahmedashrafgaber2018/ui";
-import { Card, CardContent, CardHeader, CardTitle } from "@ahmedashrafgaber2018/ui";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@ahmedashrafgaber2018/ui";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@ahmedashrafgaber2018/ui";
+import { Badge, Button, Card, CardContent, useIsAr } from "@ahmedashrafgaber2018/ui";
 import {
   useCounterActions,
   useDoorkAccount,
@@ -48,9 +27,10 @@ import {
 import { emitDoorkPlanError, pagerErrorKey } from "@/services/pagerService";
 import { counterStep, primaryAction } from "@/lib/pager/counterHelpers";
 import { BRANCH_STORAGE_KEY, pickBranch } from "@/lib/pager/boardHelpers";
-import { useIsAr } from "@ahmedashrafgaber2018/ui";
-import { cn } from "@ahmedashrafgaber2018/ui";
 import type { CounterState, PagerCounter, PagerQueue, PagerTicket } from "@/types/pager";
+import { CounterHeader } from "./counter/CounterHeader";
+import { CounterWaitingList, formatElapsed } from "./counter/CounterWaitingList";
+import { CounterTransferDialog } from "./counter/CounterTransferDialog";
 
 const readStorage = (k: string): string | null => {
   try {
@@ -67,13 +47,6 @@ const writeStorage = (k: string, v: string) => {
     /* ignore */
   }
 };
-
-function formatElapsed(sec: number | null | undefined): string {
-  const s = Math.max(0, Math.floor(sec ?? 0));
-  const m = Math.floor(s / 60);
-  const r = s % 60;
-  return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
-}
 
 export interface CounterConsoleViewProps {
   initialBranchId?: number;
@@ -329,137 +302,24 @@ export default function CounterConsoleView({
 
   return (
     <div className="space-y-6 p-4 sm:p-6 lg:p-8" data-testid="counter-console">
-      {/* 1. Header */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap items-center gap-3">
-          {branches.length > 1 && (
-            <Select
-              value={branchId != null ? String(branchId) : undefined}
-              onValueChange={(v) => {
-                const id = Number(v);
-                setBranchId(id);
-                writeStorage(BRANCH_STORAGE_KEY, v);
-              }}
-            >
-              <SelectTrigger className="w-40">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {branches.map((b) => (
-                  <SelectItem key={b.branch_id} value={String(b.branch_id)}>
-                    {b.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
+      <CounterHeader
+        isAr={isAr}
+        branches={branches}
+        branchId={branchId}
+        onSelectBranch={(id) => {
+          setBranchId(id);
+          writeStorage(BRANCH_STORAGE_KEY, String(id));
+        }}
+        counters={counters}
+        counter={counter}
+        counterLabel={counterLabel}
+        onSelectCounter={selectCounter}
+        onSetCounterState={setCounterState}
+        servedQueues={servedQueues}
+      />
 
-          {counters.length > 1 ? (
-            <Select
-              value={counter ? String(counter.id) : undefined}
-              onValueChange={(v) => selectCounter(Number(v))}
-            >
-              <SelectTrigger className="w-48 font-bold" data-testid="counter-select">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {counters.map((c) => (
-                  <SelectItem key={c.id} value={String(c.id)}>
-                    {isAr ? c.name_ar || c.name_en : c.name_en || c.name_ar}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : (
-            <h1 className="text-2xl font-bold tracking-tight" data-testid="counter-name">
-              {counterLabel || t("navigation.pagerCounter", "شاشة الشباك")}
-            </h1>
-          )}
-
-          {/* Counter state switch: Open / Break / Closed */}
-          {counter && (
-            <div
-              className="inline-flex items-center rounded-xl border bg-muted/40 p-1"
-              role="group"
-              data-testid="counter-state-switch"
-            >
-              <button
-                type="button"
-                onClick={() => setCounterState("open")}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors",
-                  counter.state === "open"
-                    ? "bg-emerald-600 text-white shadow-sm"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-                data-testid="state-open-btn"
-              >
-                <Play className="h-3.5 w-3.5" />
-                {t("pager.counter.open", "مفتوح")}
-              </button>
-              <button
-                type="button"
-                onClick={() => setCounterState("paused")}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors",
-                  counter.state === "paused"
-                    ? "bg-amber-500 text-white shadow-sm"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-                data-testid="state-break-btn"
-              >
-                <Pause className="h-3.5 w-3.5" />
-                {t("pager.counter.break", "استراحة")}
-              </button>
-              <button
-                type="button"
-                onClick={() => setCounterState("closed")}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors",
-                  counter.state === "closed"
-                    ? "bg-slate-700 text-white shadow-sm"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-                data-testid="state-closed-btn"
-              >
-                <PowerOff className="h-3.5 w-3.5" />
-                {t("pager.counter.closed", "مغلق")}
-              </button>
-            </div>
-          )}
-
-          {counter?.state_source === "vision" && (
-            <Badge
-              variant="outline"
-              className="gap-1.5 border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
-              data-testid="counter-vision-badge"
-            >
-              <Camera className="h-3.5 w-3.5" />
-              <span>{t("pager.counter.byCamera", "أوقفته الكاميرا: لا أحد على الشباك")}</span>
-            </Badge>
-          )}
-        </div>
-
-        {/* Queues served as chips with waiting counts */}
-        <div className="flex flex-wrap items-center gap-2" data-testid="counter-queues">
-          {servedQueues.map((q) => (
-            <Badge
-              key={q.id}
-              variant="secondary"
-              className="gap-1.5 px-3 py-1 text-xs font-semibold tabular-nums"
-            >
-              <span>{isAr ? q.name_ar || q.name_en : q.name_en || q.name_ar}</span>
-              <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[11px] font-bold text-primary">
-                {q.waiting}
-              </span>
-            </Badge>
-          ))}
-        </div>
-      </div>
-
-      {/* Main layout: Centre console + Side waiting list */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* 2, 3, 4. Centre current ticket + primary & secondary buttons */}
+        {/* Centre current ticket + primary & secondary buttons */}
         <Card className="lg:col-span-2 flex flex-col justify-between">
           <CardContent className="p-6 sm:p-10 flex flex-col items-center justify-center text-center min-h-[340px] gap-6">
             {cur ? (
@@ -505,7 +365,6 @@ export default function CounterConsoleView({
               </div>
             )}
 
-            {/* 3. Primary action button */}
             <Button
               type="button"
               size="lg"
@@ -521,7 +380,6 @@ export default function CounterConsoleView({
               {t(primary.labelKey)}
             </Button>
 
-            {/* 4. Secondary row (only when a ticket is on the counter) */}
             {cur && (
               <div
                 className="flex flex-wrap items-center justify-center gap-2 pt-2"
@@ -602,107 +460,23 @@ export default function CounterConsoleView({
           </CardContent>
         </Card>
 
-        {/* 5. Side list: next 8 waiting tickets */}
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base font-bold flex items-center justify-between">
-              <span>{t("pager.counter.waiting", "المنتظرون")}</span>
-              <Badge variant="secondary" className="tabular-nums">
-                {totalWaiting}
-              </Badge>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2" data-testid="counter-waiting-list">
-            {waitingTickets.length === 0 ? (
-              <p className="py-8 text-center text-xs text-muted-foreground">
-                {t("pager.counter.nobodyWaiting", "لا يوجد منتظرون")}
-              </p>
-            ) : (
-              waitingTickets.map((tk) => {
-                const isPriority = tk.priority === 1;
-                return (
-                  <div
-                    key={tk.id}
-                    className="flex items-center justify-between rounded-xl border px-3 py-2.5 text-sm"
-                    data-testid={`waiting-row-${tk.id}`}
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <span className="font-black text-base tabular-nums" dir="ltr">
-                        {tk.order_no}
-                      </span>
-                      {tk.customer_name && (
-                        <span className="text-xs text-muted-foreground truncate max-w-[110px]">
-                          {tk.customer_name}
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-muted-foreground tabular-nums">
-                        {formatElapsed(tk.waited_sec)}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          togglePriority.mutate({
-                            ticketId: tk.id,
-                            priority: isPriority ? 0 : 1,
-                          })
-                        }
-                        aria-label={t("pager.queue.priority", "أولوية")}
-                        className={cn(
-                          "rounded-md p-1 transition-colors",
-                          isPriority
-                            ? "text-amber-500"
-                            : "text-muted-foreground/40 hover:text-muted-foreground",
-                        )}
-                        data-testid={`priority-star-${tk.id}`}
-                      >
-                        <Star className={cn("h-4 w-4", isPriority && "fill-current")} />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </CardContent>
-        </Card>
+        <CounterWaitingList
+          totalWaiting={totalWaiting}
+          waitingTickets={waitingTickets}
+          onTogglePriority={(ticketId, priority) => togglePriority.mutate({ ticketId, priority })}
+        />
       </div>
 
-      {/* Transfer dialog */}
-      <Dialog open={transferOpen} onOpenChange={setTransferOpen}>
-        <DialogContent className="sm:max-w-md" data-testid="transfer-dialog">
-          <DialogHeader>
-            <DialogTitle>{t("pager.counter.transfer", "تحويل")}</DialogTitle>
-          </DialogHeader>
-          <div className="py-3">
-            <Select value={transferQueueId} onValueChange={setTransferQueueId}>
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {queues.map((q) => (
-                  <SelectItem key={q.id} value={String(q.id)}>
-                    {isAr ? q.name_ar || q.name_en : q.name_en || q.name_ar}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setTransferOpen(false)}>
-              {t("common.cancel", "إلغاء")}
-            </Button>
-            <Button
-              type="button"
-              onClick={confirmTransfer}
-              disabled={!transferQueueId || transferTicket.isPending}
-              data-testid="confirm-transfer-btn"
-            >
-              {t("pager.counter.transfer", "تحويل")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <CounterTransferDialog
+        open={transferOpen}
+        onOpenChange={setTransferOpen}
+        isAr={isAr}
+        queues={queues}
+        transferQueueId={transferQueueId}
+        onTransferQueueChange={setTransferQueueId}
+        isPending={transferTicket.isPending}
+        onConfirm={confirmTransfer}
+      />
     </div>
   );
 }

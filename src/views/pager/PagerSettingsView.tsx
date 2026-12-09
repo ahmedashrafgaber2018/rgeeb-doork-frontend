@@ -4,35 +4,7 @@ import * as React from "react";
 import dynamic from "next/dynamic";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import {
-  Check,
-  Copy,
-  Download,
-  ExternalLink,
-  FileDown,
-  Loader2,
-  MonitorSmartphone,
-  Printer,
-  RefreshCw,
-  Save,
-  ShieldCheck,
-  Tv,
-} from "lucide-react";
-import { Button } from "@ahmedashrafgaber2018/ui";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@ahmedashrafgaber2018/ui";
-import { Input } from "@ahmedashrafgaber2018/ui";
-import { Label } from "@ahmedashrafgaber2018/ui";
-import { Switch } from "@ahmedashrafgaber2018/ui";
-import { Textarea } from "@ahmedashrafgaber2018/ui";
-import { Badge } from "@ahmedashrafgaber2018/ui";
-import { Skeleton } from "@ahmedashrafgaber2018/ui";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@ahmedashrafgaber2018/ui";
+import { Loader2, Save } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -42,17 +14,27 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Skeleton,
+  useIsAr,
 } from "@ahmedashrafgaber2018/ui";
 import { usePagerBranches, usePagerMutations, usePagerSettings } from "@/services/pager/queries";
 import { ApiError, existingTicketFrom409 } from "@/services/pagerService";
-import { useIsAr } from "@ahmedashrafgaber2018/ui";
-import { cn } from "@ahmedashrafgaber2018/ui";
 import type { PublicTicket } from "@/types/pager";
 import { BRANCH_STORAGE_KEY, pickBranch } from "@/lib/pager/boardHelpers";
 import { downloadUrl } from "@/lib/pager/reportHelpers";
 import { boardLink, branchLink, displayLink, ticketLink } from "@/lib/pager/links";
 import {
-  THEME_SWATCHES,
   formToInput,
   isDirty,
   settingsToForm,
@@ -60,13 +42,15 @@ import {
   type SettingsErrors,
   type SettingsForm,
 } from "@/lib/pager/settingsForm";
+import { SettingsFormCards } from "./settings/SettingsFormCards";
+import { SettingsQrCard } from "./settings/SettingsQrCard";
+import { SettingsDisplayLinksCard } from "./settings/SettingsDisplayLinksCard";
 
-// ─── live preview (public TicketView, lazily loaded; falls back to a plain card) ──
+// ─── live preview ────────────────────────────────────────────────────────────
 
 interface PreviewProps {
   branch: Partial<PublicTicket["branch"]>;
   eta_min: number;
-  /** Follows the dashboard language (the preview must not read the customer's `doork:lang`). */
   lang: "ar" | "en";
 }
 
@@ -102,8 +86,6 @@ const PreviewTicket = dynamic<PreviewProps>(
       .catch(() => ({ default: PreviewFallback })),
   { ssr: false, loading: () => <Skeleton className="h-64 w-full rounded-xl" /> },
 );
-
-// ─── helpers ─────────────────────────────────────────────────────────────────
 
 const readStorage = (k: string): string | null => {
   try {
@@ -141,7 +123,6 @@ export default function PagerSettingsView() {
   const settings = settingsQ.data;
   const { saveSettings, regenerateToken, createTicket } = usePagerMutations(branchId ?? "none");
 
-  // form
   const [form, setForm] = React.useState<SettingsForm>(() => settingsToForm(undefined));
   const [errors, setErrors] = React.useState<SettingsErrors>({});
   const baseline = React.useMemo(() => settingsToForm(settings), [settings]);
@@ -171,13 +152,11 @@ export default function PagerSettingsView() {
     });
   };
 
-  // Public links — always built from the app's own origin (round 2), never from the backend URL fields.
   const token = settings?.token ?? "";
   const qrUrl = token ? branchLink(token) : "";
   const boardUrl = token ? boardLink(token) : "";
   const displayUrl = token ? displayLink(token) : "";
 
-  // QR
   const [qr, setQr] = React.useState<string | null>(null);
   React.useEffect(() => {
     let alive = true;
@@ -283,8 +262,6 @@ export default function PagerSettingsView() {
     }
   };
 
-  const err = (k: keyof SettingsErrors) =>
-    errors[k] ? <p className="text-xs text-destructive">{t(errors[k] as string)}</p> : null;
   const loading = branchesQ.isLoading || (branchId != null && settingsQ.isLoading);
 
   return (
@@ -347,261 +324,13 @@ export default function PagerSettingsView() {
         </div>
       ) : (
         <div className="grid gap-6 lg:grid-cols-3">
-          {/* ── left: form ── */}
-          <div className="space-y-6 lg:col-span-2">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">{t("pager.settings.general")}</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-5">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <Label htmlFor="s-enabled">{t("pager.settings.enabled")}</Label>
-                    <p className="text-xs text-muted-foreground">
-                      {t("pager.settings.enabledHint")}
-                    </p>
-                  </div>
-                  <Switch
-                    id="s-enabled"
-                    checked={form.enabled}
-                    onCheckedChange={(v) => set("enabled", v)}
-                  />
-                </div>
+          <SettingsFormCards
+            form={form}
+            errors={errors}
+            onSetField={set}
+            onSetText={setText}
+          />
 
-                <div className="space-y-2">
-                  <Label>{t("pager.settings.names")}</Label>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <Input
-                      dir="rtl"
-                      placeholder={t("pager.settings.nameAr")}
-                      value={form.display_name_ar}
-                      onChange={(e) => set("display_name_ar", e.target.value)}
-                      aria-label={t("pager.settings.nameAr")}
-                    />
-                    <Input
-                      dir="ltr"
-                      placeholder={t("pager.settings.nameEn")}
-                      value={form.display_name_en}
-                      onChange={(e) => set("display_name_en", e.target.value)}
-                      aria-label={t("pager.settings.nameEn")}
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="s-logo">{t("pager.settings.logo")}</Label>
-                  <Input
-                    id="s-logo"
-                    dir="ltr"
-                    type="url"
-                    placeholder="https://…/logo.png"
-                    value={form.logo_url}
-                    onChange={(e) => set("logo_url", e.target.value)}
-                    aria-invalid={!!errors.logo_url}
-                  />
-                  <p className="text-xs text-muted-foreground">{t("pager.settings.logoHint")}</p>
-                  {err("logo_url")}
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="s-color">{t("pager.settings.color")}</Label>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {THEME_SWATCHES.map((c) => (
-                      <button
-                        key={c}
-                        type="button"
-                        aria-label={c}
-                        aria-pressed={form.theme_color.toUpperCase() === c.toUpperCase()}
-                        onClick={() => set("theme_color", c)}
-                        className={cn(
-                          "h-8 w-8 rounded-full border-2 transition",
-                          form.theme_color.toUpperCase() === c.toUpperCase()
-                            ? "border-foreground scale-110"
-                            : "border-transparent",
-                        )}
-                        style={{ background: c }}
-                      />
-                    ))}
-                    <Input
-                      id="s-color"
-                      dir="ltr"
-                      value={form.theme_color}
-                      onChange={(e) => set("theme_color", e.target.value)}
-                      className="w-32 font-mono uppercase"
-                      maxLength={7}
-                      aria-invalid={!!errors.theme_color}
-                    />
-                    <span
-                      className="h-8 w-8 rounded-md border"
-                      style={{
-                        background: /^#[0-9a-fA-F]{6}$/.test(form.theme_color)
-                          ? form.theme_color
-                          : "transparent",
-                      }}
-                    />
-                  </div>
-                  {err("theme_color")}
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="s-eta">{t("pager.settings.eta")}</Label>
-                    <Input
-                      id="s-eta"
-                      dir="ltr"
-                      type="number"
-                      min={1}
-                      max={120}
-                      value={form.eta_min}
-                      onChange={(e) => set("eta_min", e.target.value)}
-                      className="tabular-nums"
-                      aria-invalid={!!errors.eta_min}
-                    />
-                    {err("eta_min")}
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="s-noshow">{t("pager.settings.noShow")}</Label>
-                    <Input
-                      id="s-noshow"
-                      dir="ltr"
-                      type="number"
-                      min={5}
-                      max={180}
-                      value={form.auto_no_show_min}
-                      onChange={(e) => set("auto_no_show_min", e.target.value)}
-                      className="tabular-nums"
-                      aria-invalid={!!errors.auto_no_show_min}
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      {t("pager.settings.noShowHint")}
-                    </p>
-                    {err("auto_no_show_min")}
-                  </div>
-                </div>
-
-                <div className="flex items-start justify-between gap-4">
-                  <Label htmlFor="s-allow">{t("pager.settings.allowCustomer")}</Label>
-                  <Switch
-                    id="s-allow"
-                    checked={form.allow_customer_create}
-                    onCheckedChange={(v) => set("allow_customer_create", v)}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label>{t("pager.settings.orderMode")}</Label>
-                  <div
-                    className="grid gap-2 sm:grid-cols-2"
-                    role="radiogroup"
-                    aria-label={t("pager.settings.orderMode")}
-                  >
-                    {(["manual", "auto"] as const).map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        role="radio"
-                        aria-checked={form.order_no_mode === m}
-                        onClick={() => set("order_no_mode", m)}
-                        className={cn(
-                          "rounded-lg border p-3 text-start text-sm transition",
-                          form.order_no_mode === m
-                            ? "border-primary bg-primary/5 ring-1 ring-primary"
-                            : "hover:bg-muted/50",
-                        )}
-                      >
-                        {t(`pager.settings.${m}`)}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">{t("pager.settings.channels")}</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="s-push">{t("pager.settings.push")}</Label>
-                  <Switch
-                    id="s-push"
-                    checked={form.channels.push}
-                    onCheckedChange={(v) => set("channels", { ...form.channels, push: v })}
-                  />
-                </div>
-                {(["whatsapp", "sms"] as const).map((c) => (
-                  <div key={c} className="flex items-center justify-between opacity-70">
-                    <div className="flex items-center gap-2">
-                      <Label>{t(`pager.settings.${c}`)}</Label>
-                      <Badge variant="outline" className="text-[10px]">
-                        {t("pager.settings.soon")}
-                      </Badge>
-                    </div>
-                    <Switch checked={false} disabled aria-label={t(`pager.settings.${c}`)} />
-                  </div>
-                ))}
-                <p className="flex items-start gap-2 text-xs text-muted-foreground">
-                  <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                  {t("pager.privacy")}
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">{t("pager.settings.texts")}</CardTitle>
-              </CardHeader>
-              <CardContent className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="t-wa">{t("pager.settings.welcomeAr")}</Label>
-                  <Textarea
-                    id="t-wa"
-                    dir="rtl"
-                    rows={2}
-                    maxLength={160}
-                    value={form.texts.welcome_ar}
-                    onChange={(e) => setText("welcome_ar", e.target.value)}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="t-we">{t("pager.settings.welcomeEn")}</Label>
-                  <Textarea
-                    id="t-we"
-                    dir="ltr"
-                    rows={2}
-                    maxLength={160}
-                    value={form.texts.welcome_en}
-                    onChange={(e) => setText("welcome_en", e.target.value)}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="t-ra">{t("pager.settings.readyAr")}</Label>
-                  <Textarea
-                    id="t-ra"
-                    dir="rtl"
-                    rows={2}
-                    maxLength={160}
-                    value={form.texts.ready_ar}
-                    onChange={(e) => setText("ready_ar", e.target.value)}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="t-re">{t("pager.settings.readyEn")}</Label>
-                  <Textarea
-                    id="t-re"
-                    dir="ltr"
-                    rows={2}
-                    maxLength={160}
-                    value={form.texts.ready_en}
-                    onChange={(e) => setText("ready_en", e.target.value)}
-                  />
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* ── right: preview, QR, board URL ── */}
           <div className="space-y-6">
             <Card>
               <CardHeader>
@@ -632,203 +361,31 @@ export default function PagerSettingsView() {
               </CardContent>
             </Card>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">{t("pager.settings.qr")}</CardTitle>
-                <CardDescription>{t("pager.settings.qrHint")}</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="mx-auto flex aspect-square w-full max-w-[260px] items-center justify-center rounded-xl border bg-white p-2">
-                  {qr ? (
-                    <img
-                      src={qr}
-                      alt={t("pager.settings.qr")}
-                      className="h-full w-full"
-                      data-testid="branch-qr"
-                    />
-                  ) : (
-                    <Skeleton className="h-full w-full" />
-                  )}
-                </div>
-                {qrUrl && (
-                  <p
-                    className="truncate text-center text-xs text-muted-foreground"
-                    dir="ltr"
-                    data-testid="branch-link"
-                  >
-                    {qrUrl}
-                  </p>
-                )}
-                <div className="grid grid-cols-3 gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="gap-1"
-                    disabled={!qr}
-                    onClick={downloadPng}
-                  >
-                    <Download className="h-4 w-4" />
-                    {t("pager.settings.downloadPng")}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="gap-1"
-                    disabled={!qr}
-                    onClick={printSticker}
-                  >
-                    <Printer className="h-4 w-4" />
-                    {t("pager.settings.printSticker")}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="gap-1"
-                    disabled={!qr || pdfBusy}
-                    onClick={() => void downloadPdf()}
-                  >
-                    {pdfBusy ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <FileDown className="h-4 w-4" />
-                    )}
-                    {t("pager.settings.downloadPdf")}
-                  </Button>
-                </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="w-full gap-1 text-destructive hover:text-destructive"
-                  onClick={() => setRegenOpen(true)}
-                  disabled={!settings}
-                >
-                  <RefreshCw className="h-4 w-4" />
-                  {t("pager.settings.regenerate")}
-                </Button>
-              </CardContent>
-            </Card>
+            <SettingsQrCard
+              qr={qr}
+              qrUrl={qrUrl}
+              pdfBusy={pdfBusy}
+              hasSettings={Boolean(settings)}
+              onDownloadPng={downloadPng}
+              onPrintSticker={printSticker}
+              onDownloadPdf={() => void downloadPdf()}
+              onRegenerateOpen={() => setRegenOpen(true)}
+            />
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <Tv className="h-4 w-4" />
-                  {t("pager.settings.boardUrl")}
-                </CardTitle>
-                <CardDescription>{t("pager.settings.boardUrlHint")}</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="flex gap-2">
-                  <Input
-                    readOnly
-                    dir="ltr"
-                    value={boardUrl}
-                    className="font-mono text-xs"
-                    aria-label={t("pager.settings.boardUrl")}
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    onClick={() => void copyLink("board")}
-                    aria-label={t("pager.settings.copy")}
-                    disabled={!boardUrl}
-                    data-testid="copy-board-url"
-                  >
-                    {copied === "board" ? (
-                      <Check className="h-4 w-4 text-emerald-600" />
-                    ) : (
-                      <Copy className="h-4 w-4" />
-                    )}
-                  </Button>
-                  <Button
-                    asChild
-                    variant="outline"
-                    size="icon"
-                    aria-label={t("pager.settings.boardUrl")}
-                    disabled={!boardUrl}
-                  >
-                    <a href={boardUrl || "#"} target="_blank" rel="noreferrer">
-                      <ExternalLink className="h-4 w-4" />
-                    </a>
-                  </Button>
-                </div>
-                {/* round 2: customer-facing counter display (tablet) */}
-                <div className="space-y-1.5">
-                  <Label htmlFor="s-display-url" className="flex items-center gap-2">
-                    <MonitorSmartphone className="h-4 w-4" />
-                    {t("pager.settings.displayUrl")}
-                  </Label>
-                  <div className="flex gap-2">
-                    <Input
-                      id="s-display-url"
-                      readOnly
-                      dir="ltr"
-                      value={displayUrl}
-                      className="font-mono text-xs"
-                      aria-label={t("pager.settings.displayUrl")}
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon"
-                      onClick={() => void copyLink("display")}
-                      aria-label={t("pager.settings.copyDisplayUrl")}
-                      disabled={!displayUrl}
-                      data-testid="copy-display-url"
-                    >
-                      {copied === "display" ? (
-                        <Check className="h-4 w-4 text-emerald-600" />
-                      ) : (
-                        <Copy className="h-4 w-4" />
-                      )}
-                    </Button>
-                    <Button
-                      asChild
-                      variant="outline"
-                      size="icon"
-                      aria-label={t("pager.settings.displayUrl")}
-                      disabled={!displayUrl}
-                    >
-                      <a href={displayUrl || "#"} target="_blank" rel="noreferrer">
-                        <ExternalLink className="h-4 w-4" />
-                      </a>
-                    </Button>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {t("pager.settings.displayUrlHint")}
-                  </p>
-                </div>
-                <div>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    className="gap-1"
-                    onClick={() => void testTicket()}
-                    disabled={!settings || testBusy}
-                  >
-                    {testBusy ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <ExternalLink className="h-4 w-4" />
-                    )}
-                    {t("pager.settings.testTicket")}
-                  </Button>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {t("pager.settings.testTicketHint")}
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+            <SettingsDisplayLinksCard
+              boardUrl={boardUrl}
+              displayUrl={displayUrl}
+              copied={copied}
+              hasSettings={Boolean(settings)}
+              testBusy={testBusy}
+              onCopyLink={(which) => void copyLink(which)}
+              onTestTicket={() => void testTicket()}
+            />
           </div>
         </div>
       )}
 
-      {/* printable A5 sticker — hidden on screen, the only visible thing on print */}
+      {/* printable A5 sticker */}
       <div
         id="doork-sticker"
         className="hidden flex-col items-center justify-center gap-6 bg-white p-8 text-center text-black"

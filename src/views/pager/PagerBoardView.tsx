@@ -11,46 +11,24 @@ import {
   PointerSensor,
   TouchSensor,
   closestCorners,
-  useDraggable,
-  useDroppable,
   useSensor,
   useSensors,
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { CSS } from "@dnd-kit/utilities";
+import { Check, Settings } from "lucide-react";
 import {
-  Ban,
-  BarChart3,
-  Check,
-  CheckCheck,
-  ChefHat,
-  FileSpreadsheet,
-  Inbox,
-  MonitorSmartphone,
-  Plus,
-  QrCode,
-  RefreshCw,
-  Search,
-  Settings,
-  UserX,
-  Volume2,
-  VolumeX,
-  X,
-} from "lucide-react";
-import { Button } from "@ahmedashrafgaber2018/ui";
-import { Input } from "@ahmedashrafgaber2018/ui";
-import { Badge } from "@ahmedashrafgaber2018/ui";
-import { Card, CardContent } from "@ahmedashrafgaber2018/ui";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  Button,
+  Card,
+  CardContent,
+  ConfirmDeleteDialog,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  cn,
+  useIsMobile,
 } from "@ahmedashrafgaber2018/ui";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@ahmedashrafgaber2018/ui";
-import { ConfirmDeleteDialog } from "@ahmedashrafgaber2018/ui";
 import { TicketCard } from "@/components/pager/TicketCard";
 import { NewTicketDialog } from "@/components/pager/NewTicketDialog";
 import { QueueOverviewView } from "./QueueOverviewView";
@@ -62,9 +40,7 @@ import {
   usePagerTickets,
 } from "@/services/pager/queries";
 import { ApiError, pagerErrorKey } from "@/services/pagerService";
-import { useIsMobile } from "@ahmedashrafgaber2018/ui";
-import { cn } from "@ahmedashrafgaber2018/ui";
-import { isClosedStatus, type PagerStatus, type PagerTicket } from "@/types/pager";
+import type { PagerStatus, PagerTicket } from "@/types/pager";
 import {
   ACTION_TARGET,
   BOARD_COLUMNS,
@@ -82,39 +58,17 @@ import {
   type TicketAction,
 } from "@/lib/pager/boardHelpers";
 import { buildTicketsCsv, downloadText, toIsoDay } from "@/lib/pager/reportHelpers";
-import { displayLink } from "@/lib/pager/links";
+import {
+  COLUMN_META,
+  DraggableTicket,
+  DroppableColumn,
+  playNewTicketBeep,
+} from "./board/columnMeta";
+import { BoardHeader } from "./board/BoardHeader";
+import { BoardSummaryStrip } from "./board/BoardSummaryStrip";
+import { BoardEmptyState } from "./board/BoardEmptyState";
 
-// ─── column config ────────────────────────────────────────────────────────────
-
-const COLUMN_META: Record<
-  BoardColumnId,
-  { label: string; tone: string; badge: string; icon: React.ReactNode }
-> = {
-  received: {
-    label: "pager.board.new",
-    tone: "bg-slate-500/5 border-slate-500/20",
-    badge: "bg-slate-600 text-white",
-    icon: <Inbox className="h-4 w-4" />,
-  },
-  preparing: {
-    label: "pager.board.preparing",
-    tone: "bg-orange-500/5 border-orange-500/20",
-    badge: "bg-orange-500 text-white",
-    icon: <ChefHat className="h-4 w-4" />,
-  },
-  ready: {
-    label: "pager.board.ready",
-    tone: "bg-emerald-500/5 border-emerald-500/30",
-    badge: "bg-emerald-600 text-white",
-    icon: <Check className="h-4 w-4" />,
-  },
-  served: {
-    label: "pager.board.done",
-    tone: "bg-muted/40 border-border",
-    badge: "bg-muted-foreground text-white",
-    icon: <CheckCheck className="h-4 w-4" />,
-  },
-};
+export { playNewTicketBeep };
 
 const readStorage = (k: string): string | null => {
   try {
@@ -130,35 +84,6 @@ const writeStorage = (k: string, v: string) => {
     /* private mode */
   }
 };
-
-/** Two-tone chime through the Web Audio API — no mp3 asset needed (deviation from A6 noted in the brief). */
-export function playNewTicketBeep(): void {
-  if (typeof window === "undefined") return;
-  const Ctx =
-    window.AudioContext ??
-    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!Ctx) return;
-  try {
-    const ctx = new Ctx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(880, ctx.currentTime);
-    osc.frequency.setValueAtTime(1175, ctx.currentTime + 0.14);
-    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.2, ctx.currentTime + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.32);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.34);
-    osc.onended = () => void ctx.close();
-  } catch {
-    /* autoplay policy — ignore */
-  }
-}
-
-// ─── view ─────────────────────────────────────────────────────────────────────
 
 export default function PagerBoardView() {
   const { t } = useTranslation();
@@ -191,7 +116,7 @@ export default function PagerBoardView() {
   const tickets = ticketsQ.data?.tickets ?? [];
   const counts = ticketsQ.data?.counts;
 
-  // optimistic render-time overrides (safety net over the query-cache optimistic update)
+  // optimistic render-time overrides
   const [overrides, setOverrides] = React.useState<Record<number, PagerStatus>>({});
   React.useEffect(() => {
     setOverrides((prev) => {
@@ -280,7 +205,6 @@ export default function PagerBoardView() {
   const summary = React.useMemo(() => todaySummary(tickets, counts), [tickets, counts]);
   const bulkIds = React.useMemo(() => bulkReadyCandidates(tickets, selected), [tickets, selected]);
 
-  // Round 2: today's tickets as CSV (client-side, from the list already on screen).
   const exportTodayCsv = () => {
     if (tickets.length === 0) return;
     const statuses: Record<string, string> = {};
@@ -495,188 +419,29 @@ export default function PagerBoardView() {
 
   return (
     <div className="space-y-4 p-4 sm:p-6 lg:p-8" data-testid="pager-board">
-      {/* header */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">{t("pager.board.title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("pager.board.subtitle")}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {branches.length > 1 && (
-            <Select
-              value={branchId != null ? String(branchId) : undefined}
-              onValueChange={(v) => selectBranch(Number(v))}
-            >
-              <SelectTrigger className="w-44" aria-label={t("pager.board.branch")}>
-                <SelectValue placeholder={t("pager.board.branch")} />
-              </SelectTrigger>
-              <SelectContent>
-                {branches.map((b) => (
-                  <SelectItem key={b.branch_id} value={String(b.branch_id)}>
-                    {b.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-          <div className="relative">
-            <Search className="pointer-events-none absolute start-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              ref={searchRef}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("pager.board.search")}
-              className="w-44 ps-8 tabular-nums"
-              inputMode="search"
-              aria-label={t("pager.board.search")}
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => setQuery("")}
-                className="absolute end-2 top-1/2 -translate-y-1/2 text-muted-foreground"
-                aria-label={t("common.clear", "Clear")}
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            onClick={toggleSound}
-            aria-pressed={sound}
-            aria-label={sound ? t("pager.board.soundOn") : t("pager.board.soundOff")}
-            title={t("pager.board.sound")}
-          >
-            {sound ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => void ticketsQ.refetch()}
-            aria-label={t("pager.board.refresh")}
-            className={cn(ticketsQ.isFetching && "animate-spin")}
-          >
-            <RefreshCw className="h-4 w-4" />
-          </Button>
-          {/* round 4: direct access to the report and (manage only) the settings page */}
-          <Button
-            asChild
-            type="button"
-            variant="outline"
-            size="icon"
-            title={t("pager.board.openReport")}
-          >
-            <Link
-              href={`/dashboard/report?range=today${branchId != null ? `&branch=${branchId}` : ""}`}
-              aria-label={t("pager.board.openReport")}
-              data-testid="header-report-link"
-            >
-              <BarChart3 className="h-4 w-4" />
-            </Link>
-          </Button>
-          {manage && (
-            <Button
-              asChild
-              type="button"
-              variant="outline"
-              size="icon"
-              title={t("pager.board.openSettings")}
-            >
-              <Link
-                href={`/dashboard/settings${branchId != null ? `?branch=${branchId}` : ""}`}
-                aria-label={t("pager.board.openSettings")}
-                data-testid="header-settings-link"
-              >
-                <Settings className="h-4 w-4" />
-              </Link>
-            </Button>
-          )}
-          <Button
-            type="button"
-            size="lg"
-            className="h-11 gap-2 text-base font-bold"
-            onClick={() => setNewOpen(true)}
-            disabled={branchId == null}
-            data-testid="new-ticket"
-          >
-            <Plus className="h-5 w-5" />
-            {t("pager.board.newTicket")}
-          </Button>
-        </div>
-      </div>
+      <BoardHeader
+        branches={branches}
+        branchId={branchId}
+        onSelectBranch={selectBranch}
+        query={query}
+        onQueryChange={setQuery}
+        searchRef={searchRef}
+        sound={sound}
+        onToggleSound={toggleSound}
+        isFetching={ticketsQ.isFetching}
+        onRefresh={() => void ticketsQ.refetch()}
+        manage={manage}
+        onNewTicket={() => setNewOpen(true)}
+      />
 
-      {/* round 2: today summary strip — counts per status + report link + CSV */}
-      <Card data-testid="today-summary">
-        <CardContent className="flex flex-wrap items-center gap-2 p-3 text-xs">
-          <span className="me-1 text-sm font-semibold">{t("pager.board.todaySummary")}</span>
-          {BOARD_COLUMNS.map((col) => (
-            <Badge
-              key={col}
-              variant="outline"
-              className="gap-1.5 py-1 tabular-nums"
-              data-testid={`summary-${col}`}
-            >
-              {COLUMN_META[col].icon}
-              {t(COLUMN_META[col].label)}
-              <span className={cn("rounded px-1.5 font-bold", COLUMN_META[col].badge)}>
-                {summary[col]}
-              </span>
-            </Badge>
-          ))}
-          <Badge
-            variant="outline"
-            className="gap-1.5 py-1 tabular-nums text-muted-foreground"
-            data-testid="summary-no_show"
-          >
-            <UserX className="h-4 w-4" />
-            {t("pager.status.no_show")}
-            <span className="rounded bg-muted px-1.5 font-bold">{summary.no_show}</span>
-          </Badge>
-          <Badge
-            variant="outline"
-            className="gap-1.5 py-1 tabular-nums text-muted-foreground"
-            data-testid="summary-cancelled"
-          >
-            <Ban className="h-4 w-4" />
-            {t("pager.status.cancelled")}
-            <span className="rounded bg-muted px-1.5 font-bold">{summary.cancelled}</span>
-          </Badge>
-          <span className="text-muted-foreground tabular-nums" data-testid="summary-counts">
-            {t("pager.board.counts", { open: openCount, served: headerCounts.served })} ·{" "}
-            {t("pager.board.totalToday", { n: summary.total })}
-          </span>
-          <span className="hidden text-muted-foreground xl:inline">
-            · {t("pager.board.keyHint")}
-          </span>
-          <div className="ms-auto flex items-center gap-1">
-            <Button asChild variant="outline" size="sm" className="h-8 gap-1">
-              <Link
-                href={`/dashboard/report?range=today${branchId != null ? `&branch=${branchId}` : ""}`}
-                data-testid="today-report-link"
-              >
-                <BarChart3 className="h-4 w-4" />
-                {t("pager.board.todayReport")}
-              </Link>
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-8 gap-1"
-              onClick={exportTodayCsv}
-              disabled={tickets.length === 0}
-              data-testid="today-csv"
-            >
-              <FileSpreadsheet className="h-4 w-4" />
-              {t("pager.report.exportCsv")}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+      <BoardSummaryStrip
+        branchId={branchId}
+        summary={summary}
+        openCount={openCount}
+        servedCount={headerCounts.served}
+        canExport={tickets.length > 0}
+        onExportCsv={exportTodayCsv}
+      />
 
       {settings && !settings.enabled && (
         <Card className="border-amber-500/40 bg-amber-500/10">
@@ -718,50 +483,13 @@ export default function PagerBoardView() {
         </Card>
       )}
 
-      {noBranch ? (
-        <Card>
-          <CardContent className="p-8 text-center text-sm text-muted-foreground">
-            {t("pager.board.empty")}
-          </CardContent>
-        </Card>
-      ) : isEmpty && !query ? (
-        <Card className="border-dashed">
-          <CardContent className="flex flex-col items-center gap-3 p-10 text-center">
-            <QrCode className="h-10 w-10 text-muted-foreground" />
-            <p className="text-lg font-semibold">{t("pager.board.empty")}</p>
-            <p className="max-w-md text-sm text-muted-foreground">{t("pager.board.emptyHint")}</p>
-            <p className="max-w-md text-xs text-muted-foreground" data-testid="empty-display-hint">
-              {t("pager.board.emptyDisplayHint")}
-            </p>
-            <div className="flex flex-wrap justify-center gap-2">
-              <Button type="button" onClick={() => setNewOpen(true)} className="gap-2">
-                <Plus className="h-4 w-4" />
-                {t("pager.board.newTicket")}
-              </Button>
-              {manage && (
-                <Button asChild variant="outline" className="gap-2">
-                  <Link href="/dashboard/settings">
-                    <QrCode className="h-4 w-4" />
-                    {t("pager.board.emptyCta")}
-                  </Link>
-                </Button>
-              )}
-              {settings?.token && (
-                <Button asChild variant="outline" className="gap-2">
-                  <a
-                    href={displayLink(settings.token)}
-                    target="_blank"
-                    rel="noreferrer"
-                    data-testid="open-display"
-                  >
-                    <MonitorSmartphone className="h-4 w-4" />
-                    {t("pager.board.openDisplay")}
-                  </a>
-                </Button>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+      {noBranch || (isEmpty && !query) ? (
+        <BoardEmptyState
+          noBranch={noBranch}
+          manage={manage}
+          settings={settings}
+          onNewTicket={() => setNewOpen(true)}
+        />
       ) : isMobile ? (
         <Tabs defaultValue="received" className="w-full">
           <TabsList className="grid w-full grid-cols-4">
@@ -834,84 +562,6 @@ export default function PagerBoardView() {
         confirmLabel={t("pager.board.cancelConfirm", { no: cancelTarget?.order_no ?? "" })}
         cancelLabel={t("pager.board.cancelKeep")}
       />
-    </div>
-  );
-}
-
-// ─── dnd pieces ───────────────────────────────────────────────────────────────
-
-function DroppableColumn({
-  col,
-  count,
-  children,
-}: {
-  col: BoardColumnId;
-  count: number;
-  children: React.ReactNode;
-}) {
-  const { t } = useTranslation();
-  const { setNodeRef, isOver } = useDroppable({ id: col, data: { columnId: col } });
-  const meta = COLUMN_META[col];
-  return (
-    <section
-      ref={setNodeRef}
-      data-testid={`column-${col}`}
-      aria-label={t(meta.label)}
-      className={cn(
-        "flex min-h-[420px] flex-col rounded-xl border-2 transition-colors",
-        meta.tone,
-        isOver && "border-primary ring-2 ring-primary/40",
-      )}
-    >
-      <header className="flex items-center justify-between gap-2 rounded-t-xl bg-background/60 px-3 py-2.5 backdrop-blur">
-        <div className="flex items-center gap-2 text-sm font-semibold">
-          {meta.icon}
-          <span>{t(meta.label)}</span>
-        </div>
-        <span className={cn("rounded-md px-2 py-0.5 text-xs font-bold tabular-nums", meta.badge)}>
-          {count}
-        </span>
-      </header>
-      <div className="flex flex-1 flex-col gap-2 p-2">{children}</div>
-    </section>
-  );
-}
-
-function DraggableTicket({
-  ticket,
-  columnId,
-  isActive,
-  ...cardProps
-}: {
-  ticket: PagerTicket;
-  columnId: BoardColumnId;
-  isActive: boolean;
-  manage: boolean;
-  selectable: boolean;
-  selected: boolean;
-  onSelectChange: (t: PagerTicket, on: boolean) => void;
-  onAction: (t: PagerTicket, a: TicketAction) => void;
-  highlighted: boolean;
-  pending: boolean;
-}) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
-    id: ticket.id,
-    disabled: isClosedStatus(ticket.status),
-    data: { columnId, type: "ticket" },
-  });
-  const style: React.CSSProperties = {
-    transform: CSS.Translate.toString(transform),
-    opacity: isDragging || isActive ? 0.4 : 1,
-  };
-  return (
-    <div
-      ref={setNodeRef}
-      style={style}
-      {...attributes}
-      {...listeners}
-      className="touch-manipulation"
-    >
-      <TicketCard ticket={ticket} {...cardProps} />
     </div>
   );
 }
