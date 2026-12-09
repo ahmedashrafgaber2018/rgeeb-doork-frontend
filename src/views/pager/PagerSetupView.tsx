@@ -49,7 +49,7 @@ export default function PagerSetupView() {
   const isAr = useIsAr();
 
   const branchesQ = usePagerBranches();
-  const branches = branchesQ.data ?? [];
+  const branches = React.useMemo(() => branchesQ.data ?? [], [branchesQ.data]);
   const [branchId, setBranchId] = React.useState<number | null>(null);
   React.useEffect(() => {
     if (branches.length === 0) return;
