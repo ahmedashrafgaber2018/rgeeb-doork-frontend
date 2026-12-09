@@ -26,6 +26,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
       }),
   );
 
+  React.useEffect(() => {
+    if (typeof window !== "undefined" && "serviceWorker" in navigator && process.env.NODE_ENV === "production") {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <RgeebProvider i18n={i18n} product="doork" themeStorageKey="doork.theme">

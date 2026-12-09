@@ -1,0 +1,53 @@
+{
+  "name": "Rgeeb Doork — دورك لإدارة الطوابير والنداء",
+  "short_name": "Doork | دورك",
+  "description": "Digital queues, live boards, QR tickets, and pager alerts — إدارة الطوابير الرقمية والنداء الذكي",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#1c2d45",
+  "theme_color": "#263450",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icons/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Live Queue | الطابور المباشر",
+      "url": "/dashboard",
+      "icons": [{ "src": "/icons/icon-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Counters | الكاونترات",
+      "url": "/dashboard/counters",
+      "icons": [{ "src": "/icons/icon-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Settings | الإعدادات",
+      "url": "/dashboard/settings",
+      "icons": [{ "src": "/icons/icon-192x192.png", "sizes": "192x192" }]
+    }
+  ],
+  "categories": ["business", "productivity", "utilities"],
+  "lang": "ar",
+  "dir": "rtl"
+}

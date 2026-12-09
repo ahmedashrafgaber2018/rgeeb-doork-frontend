@@ -430,7 +430,8 @@
       "sar": "ر.س",
       "perMonth": "شهر",
       "perYear": "سنة",
-      "viewDetails": "عرض تفاصيل الخطة والاستهلاك"
+      "viewDetails": "عرض تفاصيل الخطة والاستهلاك",
+      "title": "الباقة والاستخدام"
     },
     "templates": {
       "restaurant": {
@@ -579,5 +580,8 @@
     "odooPurchaseOrders": "أوامر الشراء",
     "odooBuyInvoices": "فواتير المشتريات",
     "recommendations": "التوصيات"
+  },
+  "common": {
+    "all": "الكل"
   }
 }

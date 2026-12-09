@@ -430,7 +430,8 @@
       "sar": "SAR",
       "perMonth": "month",
       "perYear": "year",
-      "viewDetails": "View plan and usage details"
+      "viewDetails": "View plan and usage details",
+      "title": "Plan & Usage"
     },
     "templates": {
       "restaurant": {
@@ -579,5 +580,8 @@
     "odooPurchaseOrders": "Purchase Orders",
     "odooBuyInvoices": "Buy Invoices",
     "recommendations": "Recommendations"
+  },
+  "common": {
+    "all": "All"
   }
 }

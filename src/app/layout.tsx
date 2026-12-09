@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { getLanguageInitScript, getThemeInitScript } from "@ahmedashrafgaber2018/ui/server";
 import { Cairo, Inter } from "next/font/google";
 import { Providers } from "./providers";
@@ -7,13 +7,29 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const cairo = Cairo({ subsets: ["arabic"], variable: "--font-cairo" });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#263450" },
+    { media: "(prefers-color-scheme: dark)", color: "#1c2d45" },
+  ],
+};
+
 export const metadata: Metadata = {
   title: {
     default: "Rgeeb Doork — Queue & Pager Management",
     template: "%s | Rgeeb Doork",
   },
   description: "Digital queues, live boards, QR tickets, and pager alerts for every branch.",
-  icons: { icon: "/favicon.svg", apple: "/icons/icon-192x192.png" },
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Rgeeb Doork",
+  },
+  icons: { icon: "/favicon.svg", apple: "/icons/apple-touch-icon.png" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
