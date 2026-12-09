@@ -13,7 +13,7 @@ import {
   RotateCcw,
   UserX,
 } from "lucide-react";
-import { Badge, Button, Card, CardContent, useIsAr } from "@ahmedashrafgaber2018/ui";
+import { Badge, Button, Card, CardContent, Skeleton, useIsAr } from "@ahmedashrafgaber2018/ui";
 import {
   useCounterActions,
   useDoorkAccount,
@@ -299,6 +299,27 @@ export default function CounterConsoleView({
       ? cur.queue_name_ar || cur.queue_name_en
       : cur.queue_name_en || cur.queue_name_ar
     : null;
+
+  if (branchesQ.isLoading || (branchId != null && countersQ.isLoading && !countersQ.data)) {
+    return (
+      <div className="space-y-6 p-4 sm:p-6 lg:p-8" data-testid="counter-console-loading">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <Skeleton className="h-9 w-48 rounded-lg" />
+            <Skeleton className="h-9 w-56 rounded-xl" />
+          </div>
+          <div className="flex gap-2">
+            <Skeleton className="h-7 w-24 rounded-full" />
+            <Skeleton className="h-7 w-24 rounded-full" />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <Skeleton className="lg:col-span-2 h-[380px] rounded-2xl" />
+          <Skeleton className="h-[380px] rounded-2xl" />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 p-4 sm:p-6 lg:p-8" data-testid="counter-console">

@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { AlertTriangle, ArrowUpRight, CheckCircle2, CreditCard, Loader2 } from "lucide-react";
 import { Button } from "@ahmedashrafgaber2018/ui";
 import { Badge } from "@ahmedashrafgaber2018/ui";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@ahmedashrafgaber2018/ui";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, Skeleton } from "@ahmedashrafgaber2018/ui";
 import { useDoorkAccount, useDoorkBillingMutations, useDoorkPlans } from "@/services/pager/queries";
 import { useProductType } from "@/hooks/useProductType";
 import { useIsAr } from "@ahmedashrafgaber2018/ui";
@@ -67,6 +67,26 @@ export default function PagerPlanView() {
       toast.error(t("pager.settings.saveFailed", "تعذر بدء الدفع"));
     }
   };
+
+  if (accountQ.isLoading || plansQ.isLoading) {
+    return (
+      <div className="space-y-6 p-4 sm:p-6 lg:p-8" data-testid="pager-plan-loading">
+        <div className="space-y-2">
+          <Skeleton className="h-7 w-48" />
+          <Skeleton className="h-4 w-72" />
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <Skeleton className="h-40 rounded-2xl" />
+          <Skeleton className="lg:col-span-2 h-40 rounded-2xl" />
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-72 rounded-2xl" />
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 p-4 sm:p-6 lg:p-8" data-testid="pager-plan-view">

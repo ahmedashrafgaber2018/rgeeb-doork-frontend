@@ -14,6 +14,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Skeleton,
   useIsAr,
 } from "@ahmedashrafgaber2018/ui";
 import {
@@ -148,6 +149,26 @@ export default function PagerSetupView() {
       /* ignore */
     }
   };
+
+  const isLoading =
+    branchesQ.isLoading || (branchId != null && (queuesQ.isLoading || countersQ.isLoading));
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6 p-4 sm:p-6 lg:p-8" data-testid="pager-setup-loading">
+        <div className="flex items-center justify-between">
+          <div className="space-y-2">
+            <Skeleton className="h-7 w-52" />
+            <Skeleton className="h-4 w-64" />
+          </div>
+          <Skeleton className="h-9 w-44 rounded-lg" />
+        </div>
+        <Skeleton className="h-24 w-full rounded-2xl" />
+        <Skeleton className="h-48 w-full rounded-2xl" />
+        <Skeleton className="h-48 w-full rounded-2xl" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 p-4 sm:p-6 lg:p-8" data-testid="pager-setup">

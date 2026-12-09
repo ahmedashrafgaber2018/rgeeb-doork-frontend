@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { BarChart3, Layers, Monitor, Plus, RefreshCw, Settings, Star } from "lucide-react";
-import { Button } from "@ahmedashrafgaber2018/ui";
+import { Button, Skeleton } from "@ahmedashrafgaber2018/ui";
 import { Badge } from "@ahmedashrafgaber2018/ui";
 import { Card, CardContent, CardHeader, CardTitle } from "@ahmedashrafgaber2018/ui";
 import { Input } from "@ahmedashrafgaber2018/ui";
@@ -108,6 +108,29 @@ export function QueueOverviewView({
     if (statusFilter === "all") return tickets;
     return tickets.filter((tk) => tk.status === statusFilter);
   }, [tickets, statusFilter]);
+
+  if (branchId != null && (queuesQ.isLoading || countersQ.isLoading) && !queuesQ.data) {
+    return (
+      <div className="space-y-6 p-4 sm:p-6 lg:p-8" data-testid="queue-overview-loading">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-2">
+            <Skeleton className="h-7 w-52" />
+            <Skeleton className="h-4 w-64" />
+          </div>
+          <div className="flex gap-2">
+            <Skeleton className="h-9 w-36 rounded-lg" />
+            <Skeleton className="h-9 w-32 rounded-lg" />
+          </div>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-32 rounded-2xl" />
+          ))}
+        </div>
+        <Skeleton className="h-64 w-full rounded-2xl" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 p-4 sm:p-6 lg:p-8" data-testid="queue-overview">
