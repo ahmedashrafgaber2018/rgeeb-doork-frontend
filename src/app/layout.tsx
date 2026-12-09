@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { getLanguageInitScript, getThemeInitScript } from "@ahmedashrafgaber2018/ui/server";
 import { Cairo, Inter } from "next/font/google";
 import { Providers } from "./providers";
+import { buildDoorkRootMetadata } from "@/lib/seo";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -17,20 +18,7 @@ export const viewport: Viewport = {
   ],
 };
 
-export const metadata: Metadata = {
-  title: {
-    default: "Rgeeb Doork — Queue & Pager Management",
-    template: "%s | Rgeeb Doork",
-  },
-  description: "Digital queues, live boards, QR tickets, and pager alerts for every branch.",
-  manifest: "/manifest.json",
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "default",
-    title: "Rgeeb Doork",
-  },
-  icons: { icon: "/favicon.svg", apple: "/icons/apple-touch-icon.png" },
-};
+export const metadata: Metadata = buildDoorkRootMetadata();
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
