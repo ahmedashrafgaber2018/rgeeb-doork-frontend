@@ -54,7 +54,7 @@ function writeStoredUser(user: DoorkUser | null) {
 function authUrl(path: string): string {
   // Browser calls same-origin `/api/*` (proxied by next.config.mjs to AUTH_API_URL) to avoid CORS.
   if (typeof window !== "undefined") return `/api${path}`;
-  const base = env.authApiUrl || "https://front.d2.rgeeb.com";
+  const base = env.authApiUrl || "https://api.dev.rgeeb.com";
   return `${base}/api${path}`;
 }
 

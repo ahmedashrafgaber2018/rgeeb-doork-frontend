@@ -9,7 +9,7 @@ const doorkHost = (
 const authHost = (
   process.env.AUTH_API_URL ||
   process.env.NEXT_PUBLIC_AUTH_API_URL ||
-  "https://front.d2.rgeeb.com"
+  "https://api.dev.rgeeb.com"
 ).replace(/\/+$/, "");
 
 /** @type {import('next').NextConfig} */
