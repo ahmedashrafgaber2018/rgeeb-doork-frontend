@@ -1,0 +1,21 @@
+# Doork Backend Contract Summary (`develop` @ `5751d154`)
+
+- **Dev host:** `https://doork.dev.rgeeb.com` (`/health` → `{"status":"ok"}`). No production host yet.
+- **Surfaces:**
+  - Customer console: `/api/customer/pager/*` (`Authorization: Bearer <token>`)
+  - POS API: `/api/doork/v1/*` (`X-Doork-Key: dk_...`, plan feature `api`)
+  - Public pages: `/api/p/*`, `/api/t/*` (no auth, `Cache-Control: no-store`, proxied via `next.config.mjs`)
+- **Not mounted:** `/api/display` (AI Recommendation), `/api/board` (board uses `GET /api/p/{token}/board`), `/login`, `/me`, `/profile`, `/whoami`, uploads, online billing (`DOORK_BILLING_ENABLED` off).
+- **Identity & 401 (§1.4–§1.6):** Doork resolves tokens via `GET {DOORK_AUTH_URL}` (60s positive cache). Any whoami failure returns `401 {"message":"Unauthenticated."}` — do NOT log out on the first 401; verify session against the main auth backend first.
+- **Silent branch lookup failure (§1.7):** `GET /branches` returns `200 {data:[]}` if `branch_provider` fails.
+- **Permissions (§3.1):** `pager.read`, `pager.operate`, `pager.manage`.
+- **Errors (§4):** 7 shapes; switch on `code`, not `message` or HTTP status (`doork_feature_not_in_plan` is 402 on console and 403 on public join; `no_active_subscription` has no translation text yet). Always send `lang=ar|en`.
+- **Business day (§5):** rolls at **04:00 branch-local time**.
+- **Status machine (§5.2):** implemented in `src/lib/doork/statusMachine.ts` (includes 2-min pager undo `ready → preparing` and queue `ready → received`).
+- **Public pages (§7):**
+  - `X-Doork-Device` header on `POST /api/p/{token}/join` (must be ≤ 128 chars).
+  - Pass `?version=` on `GET /api/p/{token}/board` and `GET /api/t/{code}/now` (poll every `poll_sec = 5`, stop when `stop === true`).
+  - `channels` and `can_subscribe` are `{ push, whatsapp, sms }` objects (not arrays).
+  - Web Push payload: `{ title, body, url, tag, code, icon: "/icons/icon-192x192.png" }` — served from `public/icons/icon-192x192.png` + `public/pager-sw.js`.
+  - `counter.user?.name` can be `null` (snapshot from whoami on counter open).
+  - Phone validation on `join`: E.164 Saudi (`+9665…`), UAE (`+9715…`), or Egypt (`+201[0125]…`) with `consent: true`.

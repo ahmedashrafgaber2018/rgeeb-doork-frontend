@@ -1,0 +1,7 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@ahmedashrafgaber2018/ui/tokens.css";
+@import "@ahmedashrafgaber2018/ui/products.css";
+
+/* Required so Tailwind v4 generates the utility classes used inside the UI kit. */
+@source "../../node_modules/@ahmedashrafgaber2018/ui/dist";

@@ -1,0 +1,27 @@
+{
+  "nav": {
+    "overview": "الطابور والبيجر المباشر",
+    "counters": "الشبابيك",
+    "queues": "الطوابير",
+    "reports": "التقارير",
+    "qr": "ملصقات QR",
+    "settings": "إعدادات الفرع",
+    "groupOperations": "التشغيل",
+    "groupSetup": "إعداد الفرع"
+  },
+  "overview": {
+    "title": "لوحة تحكم دورك",
+    "subtitle": "متصل بـ {{api}}",
+    "waiting": "في الانتظار",
+    "ready": "جاهز / تم النداء",
+    "servedToday": "تمت خدمتهم اليوم",
+    "noShow": "لم يحضر",
+    "emptyTitle": "جاهز لنقل الشاشات (D1)",
+    "emptyDesc": "شاشات التشغيل والـ Auth هتتربط بـ /api/customer/pager على سيرفر دورك."
+  },
+  "public": {
+    "loading": "جارٍ تحميل الفرع…",
+    "unavailable": "خدمة الطوابير غير متاحة مؤقتاً.",
+    "ticketLoading": "جارٍ تحميل التذكرة…"
+  }
+}

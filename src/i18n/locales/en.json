@@ -1,0 +1,27 @@
+{
+  "nav": {
+    "overview": "Live Queue & Pager",
+    "counters": "Counters",
+    "queues": "Queues",
+    "reports": "Reports",
+    "qr": "QR Stickers",
+    "settings": "Branch Settings",
+    "groupOperations": "Operations",
+    "groupSetup": "Branch Setup"
+  },
+  "overview": {
+    "title": "Doork Console",
+    "subtitle": "Connected to {{api}}",
+    "waiting": "Waiting",
+    "ready": "Ready / Called",
+    "servedToday": "Served today",
+    "noShow": "No-show",
+    "emptyTitle": "Ready for D1 migration",
+    "emptyDesc": "Auth + live pager/queue console views will connect to /api/customer/pager on Doork."
+  },
+  "public": {
+    "loading": "Loading branch…",
+    "unavailable": "The queue service is temporarily unavailable.",
+    "ticketLoading": "Loading ticket…"
+  }
+}
