@@ -65,8 +65,6 @@ function buildUrl(path: string, params?: RequestOpts["params"]): string {
   const clean = path.startsWith("/api/") ? path.slice(4) : path;
   const base = typeof window !== "undefined" ? `${window.location.origin}/api` : `${env.doorkApiUrl}/api`;
   const url = new URL(`${base}${clean.startsWith("/") ? clean : `/${clean}`}`);
-  const lang = activeLang();
-  url.searchParams.set("lang", lang);
   if (params) {
     for (const [k, v] of Object.entries(params)) {
       if (v !== undefined && v !== null && v !== "") url.searchParams.set(k, String(v));
