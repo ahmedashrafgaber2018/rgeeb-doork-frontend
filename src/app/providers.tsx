@@ -1,7 +1,7 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createI18n, RgeebProvider } from "@ahmedashrafgaber2018/ui";
+import { createI18n, DEFAULT_QUERY_OPTIONS, RgeebProvider } from "@ahmedashrafgaber2018/ui";
 import * as React from "react";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { PwaInstallBanner } from "@/components/PwaInstallBanner";
@@ -14,19 +14,24 @@ const i18n = createI18n({
   storageKey: "doork.language",
 });
 
+function makeQueryClient() {
+  return new QueryClient({
+    defaultOptions: {
+      queries: DEFAULT_QUERY_OPTIONS,
+    },
+  });
+}
+
+let browserQueryClient: QueryClient | undefined;
+
+function getQueryClient() {
+  if (typeof window === "undefined") return makeQueryClient();
+  if (!browserQueryClient) browserQueryClient = makeQueryClient();
+  return browserQueryClient;
+}
+
 export function Providers({ children }: { children: React.ReactNode }) {
-  const [queryClient] = React.useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            staleTime: 15_000,
-            retry: 1,
-            refetchOnWindowFocus: false,
-          },
-        },
-      }),
-  );
+  const queryClient = getQueryClient();
 
   React.useEffect(() => {
     if (typeof window !== "undefined" && "serviceWorker" in navigator) {
