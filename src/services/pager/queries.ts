@@ -3,7 +3,7 @@
  * Keys live in `queryKeys.pager`; the public pages (`/p`, `/t`, `/board`) do NOT use these — they poll with
  * `publicPagerService` directly, like the `/display` kiosk.
  */
-import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { CACHE_TIMES, POLL_INTERVALS, queryKeys } from "@/lib/queryKeys";
 import {
   adoptPagerTicket,
@@ -126,6 +126,7 @@ export function usePagerReport(
     queryKey: queryKeys.pager.report(branchId ?? "none", from, to),
     queryFn: () => fetchPagerReport(branchId as number | string, from, to),
     staleTime: CACHE_TIMES.STANDARD,
+    placeholderData: keepPreviousData,
     enabled: branchId != null && branchId !== "" && !!from && !!to && (options?.enabled ?? true),
   });
 }

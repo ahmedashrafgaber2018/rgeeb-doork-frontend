@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -26,7 +27,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ahmedashrafgaber2018/ui";
-import { BarChartComponent, LineChartComponent } from "@/components/charts/Charts";
+const BarChartComponent = dynamic(
+  () => import("@/components/charts/Charts").then((m) => m.BarChartComponent),
+  { ssr: false, loading: () => <Skeleton className="h-64 w-full rounded-xl" /> },
+);
+const LineChartComponent = dynamic(
+  () => import("@/components/charts/Charts").then((m) => m.LineChartComponent),
+  { ssr: false, loading: () => <Skeleton className="h-64 w-full rounded-xl" /> },
+);
 import { Donut } from "@/components/dashboard/Donut";
 import { MetricCard } from "@/components/charts/MetricCard";
 import { usePagerBranches, usePagerReport } from "@/services/pager/queries";
